@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda de Contatos - CRM Local</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/agenda.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+
+    <!-- Container Principal -->
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- ========================================
+             SIDEBAR RETRÁTIL
+             ======================================== -->
+        <aside id="sidebar" class="sidebar-expanded bg-blue-900 text-white transition-all duration-300 ease-in-out flex flex-col">
+            
+            <!-- Cabeçalho com Botão Toggle -->
+            <div class="flex items-center justify-between p-4 border-b border-blue-800">
+                <h1 id="sidebar-title" class="text-2xl font-bold transition-opacity duration-300">📊 CRM Local</h1>
+                <button onclick="toggleSidebar()" 
+                        class="bg-blue-800 hover:bg-blue-700 p-2 rounded-lg transition-all"
+                        title="Recolher/Expandir menu">
+                    <svg id="toggle-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Menu de Navegação -->
+            <nav class="flex-1 overflow-y-auto py-4">
+                <a href="index.html" class="sidebar-link" title="Dashboard">
+                    <span class="sidebar-icon">📊</span>
+                    <span class="sidebar-text">Dashboard</span>
+                </a>
+                <a href="kanban.html" class="sidebar-link" title="Kanban">
+                    <span class="sidebar-icon">📋</span>
+                    <span class="sidebar-text">Kanban</span>
+                </a>
+                <a href="kanban-fases.html" class="sidebar-link" title="Kanban (Fases)">
+                    <span class="sidebar-icon">🗂️</span>
+                    <span class="sidebar-text">Kanban (Fases)</span>
+                </a>
+                <a href="lista.html" class="sidebar-link" title="Lista">
+                    <span class="sidebar-icon">📊</span>
+                    <span class="sidebar-text">Lista</span>
+                </a>
+                <a href="agenda.html" class="sidebar-link sidebar-link-active" title="Agenda">
+                    <span class="sidebar-icon">📅</span>
+                    <span class="sidebar-text">Agenda</span>
+                </a>
+                <a href="importar.html" class="sidebar-link" title="Importar">
+                    <span class="sidebar-icon">📥</span>
+                    <span class="sidebar-text">Importar</span>
+                </a>
+            </nav>
+
+        </aside>
+
+        <!-- ========================================
+             CONTEÚDO PRINCIPAL (EXPANSÍVEL)
+             ======================================== -->
+        <main id="main-content" class="flex-1 overflow-y-auto p-6 transition-all duration-300">
+            <div class="max-w-full mx-auto">
+                
+                <h1 class="text-3xl font-bold mb-6 text-gray-800">📅 Agenda de Contatos</h1>
+
+                <!-- Botões de Visualização + Novo Agendamento -->
+                <div class="flex gap-2 mb-4 justify-between items-center">
+                    <div class="flex gap-2">
+                        <button onclick="calendario.alternarVisualizacao('mes')" class="btn-nav">📅 Mês</button>
+                        <button onclick="calendario.alternarVisualizacao('semana')" class="btn-nav">📆 Semana</button>
+                        <button onclick="calendario.alternarVisualizacao('dia')" class="btn-nav">📋 Dia</button>
+                    </div>
+                    
+                    <button onclick="abrirModalNovoAgendamento()" 
+                            class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 font-semibold shadow-md transition-all flex items-center gap-2">
+                        ➕ Novo Agendamento
+                    </button>
+                </div>
+
+                <!-- Filtros -->
+                <div class="bg-white p-4 rounded-lg shadow-md mb-6">
+                    <h3 class="font-bold mb-3 text-gray-700">🔍 Filtros</h3>
+                    <div class="grid grid-cols-12 gap-3">
+                        
+                        <!-- Busca -->
+                        <div class="col-span-3">
+                            <label class="block text-sm font-semibold mb-1">🔍 Buscar Protocolo/Empresa</label>
+                            <input type="text" 
+                                   id="filtro_busca_agenda" 
+                                   placeholder="Digite protocolo ou empresa..."
+                                   class="border p-2 rounded w-full text-sm">
+                        </div>
+
+                        <!-- Responsável -->
+                        <div class="col-span-2">
+                            <label class="block text-sm font-semibold mb-1">👤 Responsável</label>
+                            <select id="filtro_responsavel_agenda" class="border p-2 rounded w-full text-sm">
+                                <option value="">Todos</option>
+                            </select>
+                        </div>
+
+                        <!-- Status -->
+                        <div class="col-span-2">
+                            <label class="block text-sm font-semibold mb-1">📊 Status</label>
+                            <select id="filtro_status_agenda" class="border p-2 rounded w-full text-sm">
+                                <option value="">Todos</option>
+                                <option value="agendado">🔵 Agendado</option>
+                                <option value="realizado">✅ Realizado</option>
+                                <option value="reagendado">🔄 Reagendado</option>
+                                <option value="cancelado">❌ Cancelado</option>
+                            </select>
+                        </div>
+
+                        <!-- Tipo -->
+                        <div class="col-span-2">
+                            <label class="block text-sm font-semibold mb-1">📋 Tipo</label>
+                            <select id="filtro_tipo_agenda" class="border p-2 rounded w-full text-sm">
+                                <option value="">Todos</option>
+                                <option value="ligacao">📞 Ligação</option>
+                                <option value="email">📧 E-mail</option>
+                                <option value="whatsapp">💬 WhatsApp</option>
+                                <option value="reuniao">👥 Reunião</option>
+                                <option value="visita">🚗 Visita</option>
+                            </select>
+                        </div>
+
+                        <!-- Data -->
+                        <div class="col-span-2">
+                            <label class="block text-sm font-semibold mb-1">📅 Data</label>
+                            <input type="date" 
+                                   id="filtro_data_agenda" 
+                                   class="border p-2 rounded w-full text-sm">
+                        </div>
+
+                        <!-- Botão Limpar -->
+                        <div class="col-span-1 flex items-end">
+                            <button onclick="calendario.limparFiltros()" 
+                                    class="bg-gray-300 text-gray-700 px-4 py-2 rounded hover:bg-gray-400 w-full text-sm font-semibold">
+                                🗑️ Limpar
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <!-- Alertas Rápidos -->
+                    <div class="flex gap-2 mt-3">
+                        <button onclick="calendario.filtrarPorAlerta('atrasado')" 
+                                class="px-3 py-1 rounded text-sm font-semibold bg-red-100 text-red-700 hover:bg-red-200">
+                            🔴 Atrasado
+                        </button>
+                        <button onclick="calendario.filtrarPorAlerta('hoje')" 
+                                class="px-3 py-1 rounded text-sm font-semibold bg-yellow-100 text-yellow-700 hover:bg-yellow-200">
+                            🟡 Hoje
+                        </button>
+                        <button onclick="calendario.filtrarPorAlerta('futuro')" 
+                                class="px-3 py-1 rounded text-sm font-semibold bg-blue-100 text-blue-700 hover:bg-blue-200">
+                            🔵 Futuro
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Container do Calendário -->
+                <div id="calendarioContainer" class="bg-white p-6 rounded-lg shadow-md">
+                    <!-- Será renderizado dinamicamente -->
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ========================================
+         MODAL: NOVO AGENDAMENTO
+         ======================================== -->
+    <div id="modalNovoAgendamento" class="modal hidden">
+        <div class="modal-content max-w-2xl p-6">
+            <h2 class="text-xl font-bold mb-4 text-gray-800">📅 Criar Novo Agendamento</h2>
+            
+            <form onsubmit="salvarNovoAgendamento(event)" class="space-y-4">
+                
+                <!-- Protocolo -->
+                <div>
+                    <label class="block font-semibold mb-2 text-gray-700">Protocolo: *</label>
+                    <input type="text" 
+                           id="novo_protocolo" 
+                           class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-500" 
+                           placeholder="Digite o número do protocolo" 
+                           required>
+                    <p class="text-xs text-gray-500 mt-1">O protocolo deve existir no sistema</p>
+                </div>
+
+                <!-- Tipo e Prioridade -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Tipo: *</label>
+                        <select id="novo_tipo" 
+                                class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-500" 
+                                required>
+                            <option value="ligacao">📞 Ligação</option>
+                            <option value="email">📧 E-mail</option>
+                            <option value="whatsapp">💬 WhatsApp</option>
+                            <option value="reuniao">👥 Reunião</option>
+                            <option value="visita">🚗 Visita</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Prioridade:</label>
+                        <select id="novo_prioridade" 
+                                class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-500">
+                            <option value="baixa">🟢 Baixa</option>
+                            <option value="media" selected>🟡 Média</option>
+                            <option value="alta">🔴 Alta</option>
+                            <option value="urgente">🔴🔴 Urgente</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Título -->
+                <div>
+                    <label class="block font-semibold mb-2 text-gray-700">Título: *</label>
+                    <input type="text" 
+                           id="novo_titulo" 
+                           class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-500" 
+                           placeholder="Ex: Retorno sobre proposta comercial" 
+                           required>
+                </div>
+
+                <!-- Data e Horários -->
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Data: *</label>
+                        <input type="date" 
+                               id="novo_data" 
+                               class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-500" 
+                               required>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Hora Início: *</label>
+                        <input type="time" 
+                               id="novo_hora_inicio" 
+                               class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-500" 
+                               value="09:00" 
+                               required>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Hora Fim: *</label>
+                        <input type="time" 
+                               id="novo_hora_fim" 
+                               class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-500" 
+                               value="10:00" 
+                               required>
+                    </div>
+                </div>
+
+                <!-- Descrição -->
+                <div>
+                    <label class="block font-semibold mb-2 text-gray-700">Descrição:</label>
+                    <textarea id="novo_descricao" 
+                              class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-500" 
+                              rows="3" 
+                              placeholder="Detalhes do agendamento..."></textarea>
+                </div>
+
+                <!-- Botões -->
+                <div class="flex gap-3 justify-end pt-4 border-t">
+                    <button type="button" 
+                            onclick="fecharModalNovoAgendamento()" 
+                            class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 font-semibold transition-all">
+                        Cancelar
+                    </button>
+                    <button type="submit" 
+                            class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 font-semibold shadow-md transition-all">
+                        💾 Salvar Agendamento
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================
+         MODAL: EDITAR AGENDAMENTO
+         ======================================== -->
+    <div id="modalEditarAgendamento" class="modal hidden">
+        <div class="modal-content max-w-2xl p-6">
+            <h2 class="text-xl font-bold mb-4 text-gray-800">✏️ Editar Agendamento</h2>
+            
+            <form onsubmit="salvarEdicaoAgendamento(event)" class="space-y-4">
+                
+                <input type="hidden" id="edit_agendamento_id">
+                
+                <!-- Informações do Protocolo (somente leitura) -->
+                <div class="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                            <span class="font-semibold">Protocolo:</span>
+                            <span id="edit_protocolo_info"></span>
+                        </div>
+                        <div>
+                            <span class="font-semibold">Empresa:</span>
+                            <span id="edit_empresa_info"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status -->
+                <div>
+                    <label class="block font-semibold mb-2 text-gray-700">Status: *</label>
+                    <select id="edit_status" 
+                            class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500" 
+                            required>
+                        <option value="agendado">🔵 Agendado</option>
+                        <option value="realizado">✅ Realizado</option>
+                        <option value="reagendado">🔄 Reagendado</option>
+                        <option value="cancelado">❌ Cancelado</option>
+                    </select>
+                </div>
+
+                <!-- Tipo e Prioridade -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Tipo: *</label>
+                        <select id="edit_tipo" 
+                                class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500" 
+                                required>
+                            <option value="ligacao">📞 Ligação</option>
+                            <option value="email">📧 E-mail</option>
+                            <option value="whatsapp">💬 WhatsApp</option>
+                            <option value="reuniao">👥 Reunião</option>
+                            <option value="visita">🚗 Visita</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Prioridade:</label>
+                        <select id="edit_prioridade" 
+                                class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500">
+                            <option value="baixa">🟢 Baixa</option>
+                            <option value="media">🟡 Média</option>
+                            <option value="alta">🔴 Alta</option>
+                            <option value="urgente">🔴🔴 Urgente</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Título -->
+                <div>
+                    <label class="block font-semibold mb-2 text-gray-700">Título: *</label>
+                    <input type="text" 
+                           id="edit_titulo" 
+                           class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500" 
+                           required>
+                </div>
+
+                <!-- Data e Horários -->
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Data: *</label>
+                        <input type="date" 
+                               id="edit_data" 
+                               class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500" 
+                               required>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Hora Início: *</label>
+                        <input type="time" 
+                               id="edit_hora_inicio" 
+                               class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500" 
+                               required>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-2 text-gray-700">Hora Fim: *</label>
+                        <input type="time" 
+                               id="edit_hora_fim" 
+                               class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500" 
+                               required>
+                    </div>
+                </div>
+
+                <!-- Descrição -->
+                <div>
+                    <label class="block font-semibold mb-2 text-gray-700">Descrição:</label>
+                    <textarea id="edit_descricao" 
+                              class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-blue-500" 
+                              rows="3"></textarea>
+                </div>
+
+                <!-- Resultado (se realizado) -->
+                <div id="campoResultado" class="hidden">
+                    <label class="block font-semibold mb-2 text-gray-700">Resultado:</label>
+                    <textarea id="edit_resultado" 
+                              class="border border-gray-300 p-3 rounded-lg w-full focus:ring-2 focus:ring-green-500" 
+                              rows="2"
+                              placeholder="Descreva o resultado do agendamento..."></textarea>
+                </div>
+
+                <!-- Botões -->
+                <div class="flex gap-3 justify-between pt-4 border-t">
+                    <button type="button" 
+                            onclick="excluirAgendamento()" 
+                            class="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 font-semibold transition-all">
+                        🗑️ Excluir
+                    </button>
+                    <div class="flex gap-3">
+                        <button type="button" 
+                                onclick="fecharModalEditarAgendamento()" 
+                                class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 font-semibold transition-all">
+                            Cancelar
+                        </button>
+                        <button type="submit" 
+                                class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 font-semibold shadow-md transition-all">
+                            💾 Salvar Alterações
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/database.js"></script>
+    <script src="js/agendamento-engine.js"></script>
+    <script src="js/calendario-render.js"></script>
+    <script src="js/utils.js"></script>
+
+    <!-- ========================================
+         JAVASCRIPT: SIDEBAR + MODAL
+         ======================================== -->
+    <script>
+    // ========================================
+    // SIDEBAR RETRÁTIL
+    // ========================================
+    let sidebarExpandido = localStorage.getItem('sidebarExpandido') !== 'false';
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        const toggleIcon = document.getElementById('toggle-icon');
+        const sidebarTitle = document.getElementById('sidebar-title');
+        
+        sidebarExpandido = !sidebarExpandido;
+        localStorage.setItem('sidebarExpandido', sidebarExpandido);
+        
+        if (sidebarExpandido) {
+            sidebar.classList.remove('sidebar-collapsed');
+            sidebar.classList.add('sidebar-expanded');
+            toggleIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>';
+            sidebarTitle.style.opacity = '1';
+        } else {
+            sidebar.classList.remove('sidebar-expanded');
+            sidebar.classList.add('sidebar-collapsed');
+            toggleIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>';
+            sidebarTitle.style.opacity = '0';
+        }
+    }
+
+    // ========================================
+    // MODAL NOVO AGENDAMENTO
+    // ========================================
+    function abrirModalNovoAgendamento() {
+        const hoje = new Date().toISOString().split('T')[0];
+        document.getElementById('novo_data').value = hoje;
+        document.getElementById('modalNovoAgendamento').classList.remove('hidden');
+    }
+
+    function fecharModalNovoAgendamento() {
+        document.getElementById('modalNovoAgendamento').classList.add('hidden');
+        limparFormularioNovoAgendamento();
+    }
+
+    function limparFormularioNovoAgendamento() {
+        document.getElementById('novo_protocolo').value = '';
+        document.getElementById('novo_tipo').value = 'ligacao';
+        document.getElementById('novo_titulo').value = '';
+        document.getElementById('novo_descricao').value = '';
+        document.getElementById('novo_prioridade').value = 'media';
+        document.getElementById('novo_hora_inicio').value = '09:00';
+        document.getElementById('novo_hora_fim').value = '10:00';
+    }
+
+    function salvarNovoAgendamento(event) {
+        event.preventDefault();
+        
+        const protocolo = document.getElementById('novo_protocolo').value.trim();
+        const tipo = document.getElementById('novo_tipo').value;
+        const titulo = document.getElementById('novo_titulo').value.trim();
+        const descricao = document.getElementById('novo_descricao').value.trim();
+        const data = document.getElementById('novo_data').value;
+        const horaInicio = document.getElementById('novo_hora_inicio').value;
+        const horaFim = document.getElementById('novo_hora_fim').value;
+        const prioridade = document.getElementById('novo_prioridade').value;
+        
+        const protocoloExiste = db.buscarProtocolo(protocolo);
+        if (!protocoloExiste) {
+            alert('❌ Protocolo não encontrado no sistema');
+            return;
+        }
+        
+        const agendamento = {
+            protocolo: protocolo,
+            tipo: tipo,
+            titulo: titulo,
+            descricao: descricao,
+            data_agendada: data,
+            hora_inicio: horaInicio,
+            hora_fim: horaFim,
+            prioridade: prioridade,
+            lembrete_minutos: 30
+        };
+        
+        agendamentoEngine.salvar(agendamento);
+        
+        mostrarNotificacao('✅ Agendamento criado com sucesso!');
+        fecharModalNovoAgendamento();
+        calendario.renderizarVisualizacaoAtual();
+    }
+
+    // ========================================
+    // MODAL EDITAR AGENDAMENTO
+    // ========================================
+    let listenerStatusAdicionado = false;
+
+    function abrirModalEditarAgendamento(agendamentoId) {
+        const agendamento = agendamentoEngine.buscar(agendamentoId);
+        if (!agendamento) {
+            alert('❌ Agendamento não encontrado');
+            return;
+        }
+
+        const protocolo = db.buscarProtocolo(agendamento.protocolo);
+        
+        document.getElementById('edit_agendamento_id').value = agendamento.id;
+        document.getElementById('edit_protocolo_info').textContent = `#${agendamento.protocolo}`;
+        document.getElementById('edit_empresa_info').textContent = protocolo?.empresa || 'Não informado';
+        document.getElementById('edit_status').value = agendamento.status;
+        document.getElementById('edit_tipo').value = agendamento.tipo;
+        document.getElementById('edit_prioridade').value = agendamento.prioridade;
+        document.getElementById('edit_titulo').value = agendamento.titulo;
+        document.getElementById('edit_data').value = agendamento.data_agendada;
+        document.getElementById('edit_hora_inicio').value = agendamento.hora_inicio;
+        document.getElementById('edit_hora_fim').value = agendamento.hora_fim;
+        document.getElementById('edit_descricao').value = agendamento.descricao || '';
+        document.getElementById('edit_resultado').value = agendamento.observacao_resultado || '';
+        
+        const campoResultado = document.getElementById('campoResultado');
+        if (agendamento.status === 'realizado') {
+            campoResultado.classList.remove('hidden');
+        } else {
+            campoResultado.classList.add('hidden');
+        }
+        
+        if (!listenerStatusAdicionado) {
+            document.getElementById('edit_status').addEventListener('change', function() {
+                if (this.value === 'realizado') {
+                    campoResultado.classList.remove('hidden');
+                } else {
+                    campoResultado.classList.add('hidden');
+                }
+            });
+            listenerStatusAdicionado = true;
+        }
+        
+        document.getElementById('modalEditarAgendamento').classList.remove('hidden');
+    }
+
+    function fecharModalEditarAgendamento() {
+        document.getElementById('modalEditarAgendamento').classList.add('hidden');
+    }
+
+    function salvarEdicaoAgendamento(event) {
+    event.preventDefault();
+    
+    const id = document.getElementById('edit_agendamento_id').value;
+    const agendamento = agendamentoEngine.buscar(id);
+    
+    if (!agendamento) {
+        alert('❌ Agendamento não encontrado');
+        return;
+    }
+    
+    // Atualizar campos
+    agendamento.status = document.getElementById('edit_status').value;
+    agendamento.tipo = document.getElementById('edit_tipo').value;
+    agendamento.prioridade = document.getElementById('edit_prioridade').value;
+    agendamento.titulo = document.getElementById('edit_titulo').value.trim();
+    agendamento.data_agendada = document.getElementById('edit_data').value;
+    agendamento.hora_inicio = document.getElementById('edit_hora_inicio').value;
+    agendamento.hora_fim = document.getElementById('edit_hora_fim').value;
+    agendamento.descricao = document.getElementById('edit_descricao').value.trim();
+    
+    // Se status for "realizado", salvar resultado
+    if (agendamento.status === 'realizado') {
+        agendamento.observacao_resultado = document.getElementById('edit_resultado').value.trim();
+        agendamento.data_realizacao = new Date().toISOString();
+    }
+    
+    agendamentoEngine.salvar(agendamento);
+    
+    mostrarNotificacao('✅ Agendamento atualizado com sucesso!');
+    fecharModalEditarAgendamento();
+    calendario.renderizarVisualizacaoAtual(); // ✅ CORRIGIDO: Adicionado parêntese
+}
+
+function excluirAgendamento() {
+    if (!confirm('⚠️ Tem certeza que deseja excluir este agendamento?')) {
+        return;
+    }
+    
+    const id = document.getElementById('edit_agendamento_id').value;
+    agendamentoEngine.excluir(id);
+    
+    mostrarNotificacao('✅ Agendamento excluído com sucesso!');
+    fecharModalEditarAgendamento();
+    calendario.renderizarVisualizacaoAtual(); // ✅ CORRIGIDO: Adicionado parêntese
+}
+
+// ========================================
+// INICIALIZAÇÃO
+// ========================================
+window.addEventListener('DOMContentLoaded', () => {
+    const sidebar = document.getElementById('sidebar');
+    const sidebarTitle = document.getElementById('sidebar-title');
+    const toggleIcon = document.getElementById('toggle-icon');
+    
+    // Aplicar estado inicial do sidebar
+    if (!sidebarExpandido) {
+        sidebar.classList.add('sidebar-collapsed');
+        sidebar.classList.remove('sidebar-expanded');
+        toggleIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>';
+        sidebarTitle.style.opacity = '0';
+    }
+    
+    // Inicializar calendário
+    calendario.inicializar();
+});
+</script>
+
+</body>
+</html>

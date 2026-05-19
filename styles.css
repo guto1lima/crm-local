@@ -1,0 +1,445 @@
+/* css/styles.css */
+
+:root {
+    --cor-primaria: #3b82f6;
+    --cor-secundaria: #10b981;
+    --cor-perigo: #ef4444;
+    --cor-aviso: #f59e0b;
+    --cor-info: #8b5cf6;
+    --cor-texto: #1f2937;
+    --cor-texto-claro: #6b7280;
+    --cor-fundo: #f3f4f6;
+    --cor-borda: #e5e7eb;
+    --sombra: 0 1px 3px rgba(0, 0, 0, 0.1);
+    --sombra-hover: 0 4px 6px rgba(0, 0, 0, 0.1);
+    --transicao: all 0.3s ease;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--cor-texto);
+    line-height: 1.6;
+}
+
+/* ===== KANBAN ===== */
+
+.kanban-column {
+    background-color: var(--cor-fundo);
+    border-radius: 8px;
+    min-height: 600px;
+}
+
+.kanban-cards {
+    min-height: 500px;
+    padding: 8px;
+}
+
+.kanban-card {
+    margin-bottom: 8px;
+    cursor: move;
+    transition: var(--transicao);
+}
+
+.kanban-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra-hover);
+}
+
+.kanban-card.sortable-ghost {
+    opacity: 0.4;
+    background-color: #dbeafe;
+}
+
+.kanban-card.sortable-drag {
+    opacity: 0.8;
+    transform: rotate(5deg);
+}
+
+/* ===== CORES ESPECÍFICAS DAS COLUNAS KANBAN ===== */
+
+/* Coluna Aguardando Atendimento - Azul */
+.kanban-column[data-status="Aguardando Atendimento"] > div:first-child {
+    background-color: #2563eb !important;
+}
+
+/* Coluna Em Atendimento - LARANJA */
+.kanban-column[data-status="Em Atendimento"] > div:first-child {
+    background-color: #ea580c !important;
+    color: white !important;
+}
+
+.kanban-column[data-status="Em Atendimento"] #count-em-atendimento {
+    background-color: white !important;
+    color: #ea580c !important;
+}
+
+.kanban-column[data-status="Em Atendimento"] .kanban-cards {
+    background-color: #ffedd5 !important;
+}
+
+/* Coluna Suspenso - Roxo */
+.kanban-column[data-status="Suspenso"] > div:first-child {
+    background-color: #9333ea !important;
+}
+
+/* Coluna Fechado - Verde */
+.kanban-column[data-status="Fechado"] > div:first-child {
+    background-color: #16a34a !important;
+}
+
+/* Coluna Cancelado - Vermelho */
+.kanban-column[data-status="Cancelado"] > div:first-child {
+    background-color: #dc2626 !important;
+}
+
+/* ===== DIMENSIONAMENTO DO KANBAN ===== */
+
+/* Forçar grid de 5 colunas sempre visível */
+@media (min-width: 1024px) {
+    .kanban-column {
+        width: 19%;
+        min-width: 220px;
+        max-width: 280px;
+    }
+}
+
+@media (max-width: 1023px) {
+    .kanban-column {
+        width: 100%;
+        min-width: 280px;
+        margin-bottom: 1rem;
+    }
+}
+
+/* Ajustar título das colunas para não quebrar */
+.kanban-column > div:first-child span {
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Ajustar largura do container do Kanban */
+.kanban-board-container {
+    overflow-x: auto;
+    padding-bottom: 1rem;
+}
+
+.kanban-board-container::-webkit-scrollbar {
+    height: 10px;
+}
+
+.kanban-board-container::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.kanban-board-container::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 5px;
+}
+
+.kanban-board-container::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* ===== CORREÇÃO DE DIMENSIONAMENTO DA LISTA ===== */
+
+/* Garantir que a tabela não quebre o layout */
+.table-auto {
+    width: 100%;
+    table-layout: auto;
+    border-collapse: collapse;
+}
+
+.table-auto th,
+.table-auto td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+}
+
+/* Colunas específicas com larguras controladas */
+.table-auto th:nth-child(1),
+.table-auto td:nth-child(1) {
+    width: 100px;
+    min-width: 100px;
+}
+
+.table-auto th:nth-child(2),
+.table-auto td:nth-child(2) {
+    width: 200px;
+    min-width: 150px;
+    max-width: 250px;
+}
+
+.table-auto th:nth-child(3),
+.table-auto td:nth-child(3) {
+    width: 150px;
+    min-width: 130px;
+}
+
+.table-auto th:nth-child(4),
+.table-auto td:nth-child(4) {
+    width: 120px;
+    min-width: 100px;
+}
+
+.table-auto th:nth-child(5),
+.table-auto td:nth-child(5) {
+    width: 100px;
+    min-width: 80px;
+}
+
+.table-auto th:nth-child(6),
+.table-auto td:nth-child(6) {
+    width: 80px;
+    min-width: 60px;
+}
+
+.table-auto th:nth-child(7),
+.table-auto td:nth-child(7) {
+    width: 120px;
+    min-width: 100px;
+}
+
+.table-auto th:nth-child(8),
+.table-auto td:nth-child(8) {
+    width: 100px;
+    min-width: 80px;
+    text-align: center;
+}
+
+/* Container da tabela com scroll horizontal */
+.overflow-x-auto {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Ajustar filtros para não quebrar */
+.grid.grid-cols-12 {
+    display: grid;
+    gap: 1rem;
+}
+
+@media (max-width: 768px) {
+    .grid.grid-cols-12 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ===== MODAL ===== */
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: fadeIn 0.3s ease;
+}
+
+.modal.hidden {
+    display: none;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 12px;
+    max-width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* ===== TABELAS ===== */
+
+.table-auto thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.table-auto tbody tr:hover {
+    background-color: #f9fafb;
+}
+
+.table-auto th {
+    user-select: none;
+}
+
+.table-auto th:hover {
+    background-color: #2563eb;
+}
+
+/* ===== CARDS ===== */
+
+.card {
+    background: white;
+    border-radius: 8px;
+    padding: 1.5rem;
+    box-shadow: var(--sombra);
+    transition: var(--transicao);
+}
+
+.card:hover {
+    box-shadow: var(--sombra-hover);
+}
+
+/* ===== BADGES ===== */
+
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-dp {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+.badge-fp {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+/* ===== SCROLLBAR CUSTOMIZADO ===== */
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--cor-fundo);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--cor-borda);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--cor-texto-claro);
+}
+
+/* ===== LOADING ===== */
+
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.spinner {
+    border: 4px solid var(--cor-fundo);
+    border-top: 4px solid var(--cor-primaria);
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* ===== RESPONSIVIDADE ===== */
+
+@media (max-width: 768px) {
+    .kanban-column {
+        min-width: 280px;
+    }
+    .modal-content {
+        max-width: 95%;
+        padding: 1rem;
+    }
+    .table-auto {
+        font-size: 0.875rem;
+    }
+}
+
+/* ===== UTILITÁRIOS ===== */
+
+.text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shadow-sm {
+    box-shadow: var(--sombra);
+}
+
+.shadow-md {
+    box-shadow: var(--sombra-hover);
+}
+
+.transition {
+    transition: var(--transicao);
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.select-none {
+    user-select: none;
+}
+/* ===== BADGES DE AGENDAMENTO ===== */
+
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.7;
+    }
+}
+
+/* Badge de agendamento com hover */
+.kanban-card [onclick*="abrirAgendamentoDoKanban"]:hover {
+    transform: scale(1.02);
+}

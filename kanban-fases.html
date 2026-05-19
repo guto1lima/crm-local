@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kanban por Fases - CRM Local</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/styles.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <style>
+    /* Animação de pulso para bordas de alerta */
+    @keyframes pulse-border {
+      0%, 100% { border-left-width: 4px; opacity: 1; }
+      50% { border-left-width: 6px; opacity: 0.85; }
+    }
+    .border-pulse-yellow { border-left-color: #f59e0b !important; animation: pulse-border 2s ease-in-out infinite; }
+    .border-pulse-red { border-left-color: #ef4444 !important; animation: pulse-border 1.5s ease-in-out infinite; }
+
+    /* Tooltip simples para inatividade */
+    .tooltip-inatividade { position: relative; }
+    .tooltip-inatividade:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      top: -35px; right: 0;
+      background: rgba(0,0,0,0.9); color: #fff;
+      padding: 6px 12px; border-radius: 6px; font-size: 12px;
+      white-space: nowrap; z-index: 1000;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+
+    /* Cores CORRETAS dos cabeçalhos das fases (gradiente) */
+    .header-nao-definido { background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%); }
+    .header-planejamento { background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%); }
+    .header-credenciamento { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); }
+    .header-cadastro { background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%); }
+    .header-treinamentos { background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); }
+    .header-fechado { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
+    .header-cancelado { background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); }
+  </style>
+</head>
+<body class="bg-gray-100">
+  <!-- Header -->
+  <nav class="bg-blue-600 text-white p-4 shadow-lg">
+    <div class="container mx-auto flex justify-between items-center">
+      <h1 class="text-2xl font-bold">📋 Visão Kanban por Fases</h1>
+      <div class="space-x-4">
+        <a href="index.html" class="hover:underline">Dashboard</a>
+        <a href="kanban.html" class="hover:underline">Kanban</a>
+        <a href="kanban-fases.html" class="font-bold underline">Kanban (Fases)</a>
+        <a href="lista.html" class="hover:underline">Lista</a>
+        <a href="importar.html" class="hover:underline">Importar</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Filtros -->
+  <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+    <h2 class="text-xl font-bold mb-4 text-gray-800">🔍 Filtros</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+      <div>
+        <label class="block text-sm font-semibold mb-2 text-gray-700">Buscar:</label>
+        <input id="busca" type="text" placeholder="Protocolo, CNPJ, Empresa..."
+               class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none"
+               onkeyup="filtrarKanbanFases()"/>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 text-gray-700">Responsável:</label>
+        <select id="filtroResponsavel"
+                class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none"
+                onchange="filtrarKanbanFases()">
+          <option value="">Todos</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 text-gray-700">Classificação:</label>
+        <select id="filtroClassificacao"
+                class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none"
+                onchange="filtrarKanbanFases()">
+          <option value="">Todas</option>
+          <option value="FP">FP - Fora do Prazo</option>
+          <option value="DP">DP - Dentro do Prazo</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 text-gray-700">Célula Responsável:</label>
+        <select id="filtroCelulaResponsavel"
+                class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none"
+                onchange="filtrarKanbanFases()">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 text-gray-700">📅 Data Inicial:</label>
+        <input id="filtroDataInicial" type="date"
+               class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none"
+               onchange="filtrarKanbanFases()"/>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-2 text-gray-700">📅 Data Final:</label>
+        <input id="filtroDataFinal" type="date"
+               class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none"
+               onchange="filtrarKanbanFases()"/>
+      </div>
+    </div>
+    <div class="flex space-x-4">
+      <button onclick="limparFiltros()"
+              class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 transition font-semibold">
+        🗑️ Limpar Filtros
+      </button>
+      <button onclick="salvarFiltrosAtuais()"
+              class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition font-semibold">
+        💾 Salvar Filtros
+      </button>
+      <button onclick="abrirModalFiltrosSalvos()"
+              class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition font-semibold">
+        📂 Carregar Filtros
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal de Filtros Salvos -->
+  <div id="modalFiltrosSalvos" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-xl font-bold text-gray-800">📂 Filtros Salvos</h3>
+        <button onclick="fecharModalFiltrosSalvos()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+      </div>
+      <div id="listaFiltrosSalvos" class="space-y-2 max-h-96 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Board Kanban por Fases -->
+  <div class="container mx-auto p-4">
+    <div class="kanban-board-container">
+      <div class="flex gap-4 overflow-x-auto" style="min-width: 1400px;">
+
+        <!-- NÃO DEFINIDO -->
+        <div class="kanban-column flex-1" data-fase="NÃO DEFINIDO">
+          <div class="header-nao-definido text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+            <span>❓ NÃO DEFINIDO</span>
+            <span id="count-nao-definido" class="bg-white text-gray-700 px-2 py-1 rounded-full text-sm">0</span>
+          </div>
+          <div id="col-nao-definido" class="kanban-cards bg-gray-100 p-2 min-h-screen rounded-b-lg"></div>
+        </div>
+
+        <!-- PLANEJAMENTO REDE ABASTECIMENTO -->
+        <div class="kanban-column flex-1" data-fase="PLANEJAMENTO REDE ABASTECIMENTO">
+          <div class="header-planejamento text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+            <span>🗺️ PLANEJAMENTO</span>
+            <span id="count-planejamento" class="bg-white text-blue-900 px-2 py-1 rounded-full text-sm">0</span>
+          </div>
+          <div id="col-planejamento" class="kanban-cards bg-blue-50 p-2 min-h-screen rounded-b-lg"></div>
+        </div>
+
+        <!-- CREDENCIAMENTO ETF PAGBEM -->
+        <div class="kanban-column flex-1" data-fase="CREDENCIAMENTO ETF PAGBEM">
+          <div class="header-credenciamento text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+            <span>🔐 CREDENCIAMENTO</span>
+            <span id="count-credenciamento" class="bg-white text-yellow-700 px-2 py-1 rounded-full text-sm">0</span>
+          </div>
+          <div id="col-credenciamento" class="kanban-cards bg-yellow-50 p-2 min-h-screen rounded-b-lg"></div>
+        </div>
+
+        <!-- CADASTRO -->
+        <div class="kanban-column flex-1" data-fase="CADASTRO">
+          <div class="header-cadastro text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+            <span>📝 CADASTRO</span>
+            <span id="count-cadastro" class="bg-white text-yellow-700 px-2 py-1 rounded-full text-sm">0</span>
+          </div>
+          <div id="col-cadastro" class="kanban-cards bg-yellow-50 p-2 min-h-screen rounded-b-lg"></div>
+        </div>
+
+        <!-- TREINAMENTOS -->
+        <div class="kanban-column flex-1" data-fase="TREINAMENTOS">
+          <div class="header-treinamentos text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+            <span>🎓 TREINAMENTOS</span>
+            <span id="count-treinamentos" class="bg-white text-purple-700 px-2 py-1 rounded-full text-sm">0</span>
+          </div>
+          <div id="col-treinamentos" class="kanban-cards bg-purple-50 p-2 min-h-screen rounded-b-lg"></div>
+        </div>
+
+        <!-- FECHADO -->
+        <div class="kanban-column flex-1" data-fase="FECHADO">
+          <div class="header-fechado text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+            <span>✅ FECHADO</span>
+            <span id="count-fechado" class="bg-white text-green-800 px-2 py-1 rounded-full text-sm">0</span>
+          </div>
+          <div id="col-fechado" class="kanban-cards bg-green-50 p-2 min-h-screen rounded-b-lg"></div>
+        </div>
+
+        <!-- CANCELADO -->
+        <div class="kanban-column flex-1" data-fase="CANCELADO">
+          <div class="header-cancelado text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+            <span>❌ CANCELADO</span>
+            <span id="count-cancelado" class="bg-white text-red-700 px-2 py-1 rounded-full text-sm">0</span>
+          </div>
+          <div id="col-cancelado" class="kanban-cards bg-red-50 p-2 min-h-screen rounded-b-lg"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Detalhes -->
+  <div id="modalDetalhes" class="modal hidden">
+    <div class="modal-content bg-white p-6 rounded-lg shadow-2xl max-w-4xl mx-auto mt-20 max-h-screen overflow-y-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-2xl font-bold" id="modalTitulo"></h2>
+        <button onclick="fecharModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+      </div>
+      <div id="modalConteudo"></div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/database.js?v=5"></script>
+  <script src="js/sla-engine.js?v=5"></script>
+  <script src="js/utils.js?v=5"></script>
+  <script src="js/inatividade-engine.js?v=5"></script>
+  <script src="js/kanban-fases.js?v=6"></script>
+</body>
+</html>

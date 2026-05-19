@@ -1,0 +1,605 @@
+/* css/agenda.css */
+/* Estilos específicos para o Sistema de Agendamentos */
+
+/* ========================================
+   CALENDÁRIO MENSAL
+   ======================================== */
+.calendario-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 2px solid #e5e7eb;
+}
+
+.mes-ano {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #1f2937;
+}
+
+.btn-nav {
+    background-color: #3b82f6;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    font-weight: 600;
+}
+
+.btn-nav:hover {
+    background-color: #2563eb;
+}
+
+.calendario-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.5rem;
+}
+
+.dia-semana {
+    background-color: #f3f4f6;
+    padding: 0.75rem;
+    text-align: center;
+    font-weight: 600;
+    color: #6b7280;
+    border-radius: 0.5rem;
+    text-transform: uppercase;
+    font-size: 0.875rem;
+}
+
+.dia-celula {
+    min-height: 100px;
+    padding: 0.5rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    background-color: white;
+    position: relative;
+}
+
+.dia-celula:hover {
+    background-color: #f9fafb;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+    border-color: #3b82f6;
+}
+
+.dia-celula.hoje {
+    background-color: #dbeafe;
+    border-color: #3b82f6;
+    font-weight: bold;
+    box-shadow: 0 0 0 2px #3b82f6;
+}
+
+.dia-celula.outro-mes {
+    background-color: #f9fafb;
+    color: #9ca3af;
+    opacity: 0.5;
+}
+
+.numero-dia {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: #1f2937;
+}
+
+.dia-celula.hoje .numero-dia {
+    color: #1e40af;
+}
+
+.badges-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+}
+
+.badge-agendamento {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    color: white;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+}
+
+.badge-mais {
+    background-color: #6b7280;
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    text-align: center;
+    font-weight: 600;
+}
+
+/* ========================================
+   VISÃO SEMANAL
+   ======================================== */
+.semana-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1rem;
+}
+
+.dia-semana-coluna {
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background-color: white;
+}
+
+.dia-semana-header {
+    background-color: #3b82f6;
+    color: white;
+    padding: 1rem;
+    text-align: center;
+}
+
+.dia-semana-header div:first-child {
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    margin-bottom: 0.25rem;
+}
+
+.numero-dia-grande {
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+.agendamentos-lista {
+    padding: 0.5rem;
+    min-height: 300px;
+    background-color: #f9fafb;
+}
+
+/* ========================================
+   VISÃO DIÁRIA
+   ======================================== */
+.dia-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    background-color: white;
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.hora-linha {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    border-bottom: 1px solid #e5e7eb;
+    min-height: 60px;
+    transition: all 0.3s ease;
+}
+
+.hora-linha:last-child {
+    border-bottom: none;
+}
+
+.hora-linha:hover {
+    background-color: #f0f9ff !important;
+    transform: translateX(4px);
+}
+
+.hora-label {
+    padding: 1rem;
+    font-weight: 600;
+    color: #6b7280;
+    border-right: 2px solid #e5e7eb;
+    background-color: #f9fafb;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+}
+
+.hora-conteudo {
+    padding: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    background-color: white;
+}
+
+/* Horários vazios */
+.hora-conteudo:empty::after {
+    content: "Horário livre";
+    color: #9ca3af;
+    font-size: 0.875rem;
+    font-style: italic;
+}
+
+/* ========================================
+   CARD DE AGENDAMENTO
+   ======================================== */
+.agendamento-card {
+    margin-bottom: 0.5rem;
+    padding: 1rem;
+    border-left: 4px solid #3b82f6;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    background: white;
+}
+
+.agendamento-card:last-child {
+    margin-bottom: 0;
+}
+
+.agendamento-card:hover {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+    transform: translateX(4px);
+}
+
+/* Cores por tipo de agendamento */
+.bg-blue-500 {
+    background-color: #3b82f6;
+}
+
+.bg-blue-50 {
+    background-color: #eff6ff;
+}
+
+.bg-green-500 {
+    background-color: #10b981;
+}
+
+.bg-green-50 {
+    background-color: #f0fdf4;
+}
+
+.bg-green-600 {
+    background-color: #059669;
+}
+
+.bg-purple-500 {
+    background-color: #8b5cf6;
+}
+
+.bg-purple-50 {
+    background-color: #faf5ff;
+}
+
+.bg-orange-500 {
+    background-color: #f97316;
+}
+
+.bg-orange-50 {
+    background-color: #fff7ed;
+}
+
+.border-blue-500 {
+    border-left-color: #3b82f6;
+}
+
+.border-green-500 {
+    border-left-color: #10b981;
+}
+
+.border-green-600 {
+    border-left-color: #059669;
+}
+
+.border-purple-500 {
+    border-left-color: #8b5cf6;
+}
+
+.border-orange-500 {
+    border-left-color: #f97316;
+}
+
+/* ========================================
+   ALERTAS VISUAIS - ATRASADO/HOJE/FUTURO
+   ======================================== */
+@keyframes pulse-red {
+    0%, 100% { 
+        background-color: #fee2e2; 
+        border-color: #dc2626;
+    }
+    50% { 
+        background-color: #fecaca; 
+        border-color: #ef4444;
+    }
+}
+
+.alerta-atrasado {
+    animation: pulse-red 2s infinite;
+    border-left: 6px solid #dc2626 !important;
+}
+
+.alerta-hoje {
+    background-color: #fef3c7 !important;
+    border-left: 6px solid #f59e0b !important;
+}
+
+.alerta-futuro {
+    background-color: #dbeafe !important;
+    border-left: 6px solid #3b82f6 !important;
+}
+
+/* ========================================
+   STATUS BADGES
+   ======================================== */
+.status-agendado {
+    background-color: #dbeafe;
+    color: #1e40af;
+    border: 2px solid #3b82f6;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+.status-realizado {
+    background-color: #d1fae5;
+    color: #065f46;
+    border: 2px solid #10b981;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+.status-reagendado {
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 2px solid #f59e0b;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+.status-cancelado {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 2px solid #dc2626;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-weight: 600;
+}
+
+/* ========================================
+   MODAL
+   ======================================== */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: fadeIn 0.3s ease;
+}
+
+.modal.hidden {
+    display: none;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 12px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp 0.3s ease;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideUp {
+    from {
+        transform: translateY(50px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+/* ========================================
+   SIDEBAR RETRÁTIL
+   ======================================== */
+
+/* Sidebar Expandido (padrão) */
+.sidebar-expanded {
+    width: 256px;
+    min-width: 256px;
+}
+
+/* Sidebar Recolhido (apenas ícones) */
+.sidebar-collapsed {
+    width: 80px;
+    min-width: 80px;
+}
+
+/* Links do Sidebar */
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    margin: 0.25rem 0.5rem;
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    color: white;
+    text-decoration: none;
+}
+
+.sidebar-link:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.sidebar-link-active {
+    background-color: #1e40af;
+    font-weight: 600;
+}
+
+/* Ícones do Sidebar */
+.sidebar-icon {
+    font-size: 1.5rem;
+    min-width: 1.5rem;
+    text-align: center;
+}
+
+/* Texto do Sidebar */
+.sidebar-text {
+    white-space: nowrap;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+/* Ocultar texto quando recolhido */
+.sidebar-collapsed .sidebar-text {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+}
+
+/* Ocultar título quando recolhido */
+.sidebar-collapsed #sidebar-title {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+}
+
+/* Centralizar ícones quando recolhido */
+.sidebar-collapsed .sidebar-link {
+    justify-content: center;
+    padding: 0.75rem 0.5rem;
+}
+
+/* Tooltip ao passar o mouse (sidebar recolhido) */
+.sidebar-collapsed .sidebar-link {
+    position: relative;
+}
+
+.sidebar-collapsed .sidebar-link:hover::after {
+    content: attr(title);
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    background-color: #1f2937;
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    white-space: nowrap;
+    margin-left: 0.5rem;
+    font-size: 0.875rem;
+    z-index: 1000;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Animação suave do sidebar */
+aside {
+    transition: width 0.3s ease, min-width 0.3s ease;
+}
+
+/* ========================================
+   RESPONSIVIDADE
+   ======================================== */
+@media (max-width: 768px) {
+    .calendario-grid {
+        gap: 0.25rem;
+    }
+
+    .dia-celula {
+        min-height: 80px;
+        padding: 0.25rem;
+    }
+
+    .numero-dia {
+        font-size: 0.875rem;
+    }
+
+    .badge-agendamento {
+        font-size: 0.625rem;
+        padding: 0.125rem 0.25rem;
+    }
+
+    .semana-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .hora-linha {
+        grid-template-columns: 60px 1fr;
+    }
+
+    .hora-label {
+        font-size: 0.75rem;
+        padding: 0.5rem;
+    }
+
+    .mes-ano {
+        font-size: 1.125rem;
+    }
+
+    .btn-nav {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.875rem;
+    }
+
+    .modal-content {
+        max-width: 95%;
+        margin: 1rem;
+    }
+
+    /* Sidebar mobile */
+    .sidebar-expanded {
+        width: 200px;
+        min-width: 200px;
+    }
+    
+    .sidebar-collapsed {
+        width: 60px;
+        min-width: 60px;
+    }
+}
+
+/* ========================================
+   UTILITÁRIOS
+   ======================================== */
+.text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.transition {
+    transition: all 0.3s ease;
+}
+
+/* ========================================
+   ANIMAÇÕES
+   ======================================== */
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+.animate-pulse {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}

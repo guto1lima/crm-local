@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban - CRM Local</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<style>
+/* Animação de pulso para bordas de alerta */
+@keyframes pulse-border {
+    0%, 100% { border-left-width: 4px; opacity: 1; }
+    50% { border-left-width: 6px; opacity: 0.8; }
+}
+
+.border-pulse-yellow {
+    border-left-color: #f59e0b !important;
+    animation: pulse-border 2s ease-in-out infinite;
+}
+
+.border-pulse-red {
+    border-left-color: #ef4444 !important;
+    animation: pulse-border 1.5s ease-in-out infinite;
+}
+
+/* Tooltip customizado */
+.tooltip-inatividade {
+    position: relative;
+}
+
+.tooltip-inatividade:hover::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    top: -35px;
+    right: 0;
+    background: rgba(0, 0, 0, 0.9);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+    z-index: 1000;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+</style>
+</head>
+<body class="bg-gray-100">
+    <!-- Header -->
+    <nav class="bg-blue-600 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">📋 Visão Kanban</h1>
+            <div class="space-x-4">
+                <a href="index.html" class="hover:underline">Dashboard</a>
+                <a href="kanban.html" class="font-bold underline">Kanban</a>
+		<a href="kanban-fases.html" class="hover:underline">Kanban (Fases)</a>
+		<a href="usuarios.html">Usuários</a>
+                <a href="lista.html" class="hover:underline">Lista</a>
+                <a href="importar.html" class="hover:underline">Importar</a>
+            </div>
+        </div>
+    </nav>
+
+<!-- Filtros -->
+<div class="bg-white p-6 rounded-lg shadow-md mb-6">
+    <h2 class="text-xl font-bold mb-4 text-gray-800">🔍 Filtros</h2>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <!-- Busca -->
+        <div>
+            <label class="block text-sm font-semibold mb-2 text-gray-700">Buscar:</label>
+            <input type="text" id="busca" placeholder="Protocolo, CNPJ, Empresa..." 
+                   class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none"
+                   onkeyup="filtrarKanban()">
+        </div>
+
+        <!-- Responsável -->
+        <div>
+            <label class="block text-sm font-semibold mb-2 text-gray-700">Responsável:</label>
+            <select id="filtroResponsavel" class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none" onchange="filtrarKanban()">
+                <option value="">Todos</option>
+            </select>
+        </div>
+
+        <!-- Classificação -->
+        <div>
+            <label class="block text-sm font-semibold mb-2 text-gray-700">Classificação:</label>
+            <select id="filtroClassificacao" class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none" onchange="filtrarKanban()">
+                <option value="">Todas</option>
+                <option value="FP">FP - Fora do Prazo</option>
+                <option value="DP">DP - Dentro do Prazo</option>
+            </select>
+        </div>
+
+        <!-- Célula Responsável -->
+        <div>
+            <label class="block text-sm font-semibold mb-2 text-gray-700">Célula Responsável:</label>
+            <select id="filtroCelulaResponsavel" class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none" onchange="filtrarKanban()">
+                <option value="">Todas</option>
+            </select>
+        </div>
+
+        <!-- ✅ NOVO: Data Inicial -->
+        <div>
+            <label class="block text-sm font-semibold mb-2 text-gray-700">📅 Data Inicial:</label>
+            <input type="date" id="filtroDataInicial" 
+                   class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none"
+                   onchange="filtrarKanban()">
+        </div>
+
+        <!-- ✅ NOVO: Data Final -->
+        <div>
+            <label class="block text-sm font-semibold mb-2 text-gray-700">📅 Data Final:</label>
+            <input type="date" id="filtroDataFinal" 
+                   class="border-2 border-gray-300 p-2 rounded w-full focus:border-blue-500 focus:outline-none"
+                   onchange="filtrarKanban()">
+        </div>
+    </div>
+
+    <!-- Botões de Ação -->
+    <div class="flex space-x-4">
+        <button onclick="limparFiltros()" 
+                class="bg-gray-500 text-white px-6 py-2 rounded-lg hover:bg-gray-600 transition font-semibold">
+            🗑️ Limpar Filtros
+        </button>
+        
+        <!-- ✅ NOVO: Salvar Filtros -->
+        <button onclick="salvarFiltrosAtuais()" 
+                class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700 transition font-semibold">
+            💾 Salvar Filtros
+        </button>
+        
+        <!-- ✅ NOVO: Carregar Filtros -->
+        <button onclick="abrirModalFiltrosSalvos()" 
+                class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition font-semibold">
+            📂 Carregar Filtros
+        </button>
+    </div>
+</div>
+
+<!-- ✅ NOVO: Modal de Filtros Salvos -->
+<div id="modalFiltrosSalvos" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-2xl">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-bold text-gray-800">📂 Filtros Salvos</h3>
+            <button onclick="fecharModalFiltrosSalvos()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+        </div>
+        
+        <div id="listaFiltrosSalvos" class="space-y-2 max-h-96 overflow-y-auto">
+            <!-- Lista será preenchida dinamicamente -->
+        </div>
+    </div>
+</div>
+
+    <!-- Board Kanban -->
+    <div class="container mx-auto p-4">
+        <div class="kanban-board-container">
+            <div class="flex gap-4" style="min-width: 1200px;">
+                <!-- Coluna: Aguardando Atendimento -->
+                <div class="kanban-column flex-1" data-status="Aguardando Atendimento">
+                    <div class="bg-blue-600 text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+                        <span>⏳ Aguardando Atendimento</span>
+                        <span id="count-aguardando-atendimento" class="bg-white text-blue-600 px-2 py-1 rounded-full text-sm">0</span>
+                    </div>
+                    <div id="col-aguardando-atendimento" class="kanban-cards bg-gray-100 p-2 min-h-screen rounded-b-lg"></div>
+                </div>
+
+                <!-- Coluna: Em Atendimento -->
+                <div class="kanban-column flex-1" data-status="Em Atendimento">
+                    <div class="bg-orange-600 text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+                        <span>🔧 Em Atendimento</span>
+                        <span id="count-em-atendimento" class="bg-white text-orange-600 px-2 py-1 rounded-full text-sm">0</span>
+                    </div>
+                    <div id="col-em-atendimento" class="kanban-cards bg-orange-50 p-2 min-h-screen rounded-b-lg"></div>
+                </div>
+
+                <!-- Coluna: Suspenso -->
+                <div class="kanban-column flex-1" data-status="Suspenso">
+                    <div class="bg-purple-600 text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+                        <span>⏸️ Suspenso</span>
+                        <span id="count-suspenso" class="bg-white text-purple-600 px-2 py-1 rounded-full text-sm">0</span>
+                    </div>
+                    <div id="col-suspenso" class="kanban-cards bg-gray-100 p-2 min-h-screen rounded-b-lg"></div>
+                </div>
+
+                <!-- Coluna: Fechado -->
+                <div class="kanban-column flex-1" data-status="Fechado">
+                    <div class="bg-green-600 text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+                        <span>✅ Fechado</span>
+                        <span id="count-fechado" class="bg-white text-green-600 px-2 py-1 rounded-full text-sm">0</span>
+                    </div>
+                    <div id="col-fechado" class="kanban-cards bg-gray-100 p-2 min-h-screen rounded-b-lg"></div>
+                </div>
+
+                <!-- Coluna: Cancelado -->
+                <div class="kanban-column flex-1" data-status="Cancelado">
+                    <div class="bg-red-600 text-white p-3 rounded-t-lg font-bold flex justify-between items-center">
+                        <span>❌ Cancelado</span>
+                        <span id="count-cancelado" class="bg-white text-red-600 px-2 py-1 rounded-full text-sm">0</span>
+                    </div>
+                    <div id="col-cancelado" class="kanban-cards bg-gray-100 p-2 min-h-screen rounded-b-lg"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes -->
+    <div id="modalDetalhes" class="modal hidden">
+        <div class="modal-content bg-white p-6 rounded-lg shadow-2xl max-w-4xl mx-auto mt-20 max-h-screen overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold" id="modalTitulo"></h2>
+                <button onclick="fecharModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <div id="modalConteudo"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/database.js?v=5"></script>
+    <script src="js/sla-engine.js?v=5"></script>
+    <script src="js/utils.js?v=5"></script>
+    <script src="js/inatividade-engine.js?v=5"></script>
+    <script src="js/agendamento-engine.js"></script>
+    <script src="js/kanban.js?v=5"></script>
+<!-- Modal de Edição Universal -->
+<div id="modalEdicaoUniversal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-2xl w-11/12 max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-gradient-to-r from-blue-600 to-blue-800 text-white p-6 rounded-t-lg flex justify-between items-center">
+            <h2 id="modalTituloUniversal" class="text-2xl font-bold">Editar Protocolo</h2>
+            <button type="button" class="text-white text-2xl leading-none" onclick="ModalEdicao.fechar()">×</button>
+        </div>
+        <div id="modalConteudoUniversal" class="p-6">
+            <!-- Conteúdo inserido dinamicamente -->
+        </div>
+    </div>
+</div>
+
+<!-- Incluir script do modal -->
+<script src="js/modal-edicao.js"></script>
+</body>
+</html>

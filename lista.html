@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lista - CRM Local</title>
+
+  <!-- Tailwind -->
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet"/>
+
+  <!-- Seus estilos -->
+  <link rel="stylesheet" href="css/styles.css"/>
+</head>
+<body class="bg-gray-100">
+  <!-- Header -->
+  <nav class="bg-blue-600 text-white p-4 shadow-lg">
+    <div class="container mx-auto flex justify-between items-center">
+      <h1 class="text-2xl font-bold">📊 Visão Lista</h1>
+      <div class="space-x-4">
+        <a href="index.html" class="hover:underline">Dashboard</a>
+        <a href="kanban.html" class="hover:underline">Kanban</a>
+        <a href="kanban-fases.html" class="hover:underline">Kanban (Fases)</a>
+        <a href="usuarios.html" class="hover:underline">Usuários</a>
+        <a href="lista.html" class="font-bold underline">Lista</a>
+        <a href="importar.html" class="hover:underline">Importar</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Filtros e Ações (mantidos) -->
+  <div class="container mx-auto p-4 bg-white shadow-md rounded-lg mt-4">
+    <div class="grid grid-cols-1 md:grid-cols-6 gap-4 mb-4">
+      <div class="md:col-span-2">
+        <label class="block text-sm font-semibold mb-1">Buscar:</label>
+        <div class="flex">
+          <input type="text" id="busca" placeholder="Protocolo, CNPJ, nome..."
+                 class="border-2 border-gray-300 p-2 rounded-l w-full focus:border-blue-500 focus:outline-none"/>
+          <button class="bg-blue-600 text-white px-6 py-2 rounded-r hover:bg-blue-700 transition font-semibold whitespace-nowrap">
+            🔍 Buscar
+          </button>
+        </div>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-1">Status:</label>
+        <select id="filtroStatus" class="border p-2 rounded w-full">
+          <option value="">Todos</option>
+          <option value="Aguardando Atendimento">Aguardando Atendimento</option>
+          <option value="Em Atendimento">Em Atendimento</option>
+          <option value="Suspenso">Suspenso</option>
+          <option value="Fechado">Fechado</option>
+          <option value="Cancelado">Cancelado</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-1">Célula Responsável:</label>
+        <select id="filtroCelulaResponsavel" class="border p-2 rounded w-full">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-1">Classificação:</label>
+        <select id="filtroClassificacao" class="border p-2 rounded w-full">
+          <option value="">Todas</option>
+          <option value="DP">DP - Dentro do Prazo</option>
+          <option value="FP">FP - Fora do Prazo</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-1">Data Inicial:</label>
+        <input type="date" id="filtroDataInicio" class="border p-2 rounded w-full"/>
+      </div>
+      <div>
+        <label class="block text-sm font-semibold mb-1">Data Final:</label>
+        <input type="date" id="filtroDataFim" class="border p-2 rounded w-full"/>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <button class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">➕ Novo Protocolo</button>
+      <button onclick="exportarExcel()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">📥 Exportar Excel</button>
+      <button class="bg-gray-500 text-white px-4 py-2 rounded hover:bg-gray-600">🔄 Limpar Filtros</button>
+      <div class="text-sm text-gray-600 flex items-center justify-end">
+        <span id="infoFiltros">Todos os registros</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabela -->
+  <div class="container mx-auto p-4">
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="min-w-full table-auto">
+          <thead class="bg-blue-600 text-white">
+    <tr>
+        <th class="px-4 py-3 text-left">Protocolo ⇅</th>
+        <th class="px-4 py-3 text-left">Empresa ⇅</th>
+        <th class="px-4 py-3 text-left">CNPJ</th>
+        <th class="px-4 py-3 text-left">Status ⇅</th>
+        <th class="px-4 py-3 text-left">Responsável</th>
+        <th class="px-4 py-3 text-left">Data Abertura ⇅</th>
+        <th class="px-4 py-3 text-center">SLA (dias) ⇅</th>
+        <th class="px-4 py-3 text-center">Prazo - Fechamento</th>
+        <th class="px-4 py-3 text-center">Dia Reembolso</th>
+        <th class="px-4 py-3 text-center">MDR</th>
+        <th class="px-4 py-3 text-center">Antecipação</th>
+        <th class="px-4 py-3 text-center">Ações</th>
+    </tr>
+</thead>
+          <!-- IMPORTANTE: o js/lista.js escreve as linhas aqui -->
+          <tbody id="tabelaProtocolos">
+            <tr>
+              <td colspan="8" class="text-center py-8 text-gray-500">Carregando...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Edição usado por js/lista.js -->
+  <div id="modalEdicaoLista" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+    <div class="bg-white rounded-lg shadow-2xl w-11/12 max-w-4xl max-h-[90vh] overflow-y-auto">
+      <div class="sticky top-0 bg-gradient-to-r from-blue-600 to-blue-800 text-white p-6 rounded-t-lg flex justify-between items-center">
+        <h2 id="modalTituloLista" class="text-2xl font-bold">Editar Protocolo</h2>
+        <button type="button" class="text-white text-2xl leading-none" onclick="Lista.fecharModal()">×</button>
+      </div>
+      <div id="modalConteudoLista" class="p-6">
+        <!-- Conteúdo do formulário é inserido dinamicamente por Lista.abrirEdicao()
+             Inclui a grid azul com Status/Responsável/Descrição e,
+             dentro do mesmo form, os campos financeiros criados no JS:
+             - input id="edit_taxa_mdr"
+             - input id="edit_prazo"
+             - input id="edit_taxa_antecipa"
+        -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (ordem necessária) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="js/database.js"></script>
+  <script src="js/sla-engine.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/lista.js"></script>
+</body>
+</html>

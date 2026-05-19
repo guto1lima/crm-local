@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+<meta charset="UTF-8">
+<title>Login</title>
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+
+<body class="flex items-center justify-center h-screen bg-gray-100">
+
+<div class="bg-white p-6 rounded shadow">
+
+ <h2 class="text-xl mb-4">Login</h2>
+
+ <input id="email" placeholder="Digite seu email"
+  class="border p-2 w-full mb-4">
+
+ <button onclick="login()"
+  class="bg-blue-600 text-white w-full p-2 rounded">
+  Entrar
+ </button>
+
+</div>
+
+<script>
+
+function login() {
+
+ const email = document.getElementById('email').value;
+
+ const usuarios = JSON.parse(localStorage.getItem('usuarios') || '[]');
+
+ const usuario = usuarios.find(u => u.email === email);
+
+ if (!usuario) {
+  alert('Usuário não encontrado');
+  return;
+ }
+
+ localStorage.setItem('usuarioLogado', JSON.stringify(usuario));
+
+
+ window.location.href = 'kanban.html';
+}
+
+</script>
+
+</body>
+</html>

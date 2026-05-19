@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- NAV SUPERIOR (mesmo layout das outras telas) -->
+<header class="sticky top-0 z-30 bg-blue-600 shadow">
+  <div class="max-w-[1600px] mx-auto px-6">
+    <div class="h-12 flex items-center justify-between">
+      <div class="flex items-center gap-2 text-white">
+        <span class="text-xl">📊</span>
+        <span class="font-semibold">Visão Dashboard</span>
+      </div>
+      <nav class="flex items-center gap-6">
+        <a data-app-link href="index.html" class="text-white/90 hover:text-white transition">Dashboard</a>
+        <a data-app-link href="kanban.html" class="text-white/90 hover:text-white transition">Kanban</a>
+        <a data-app-link href="kanban-fases.html" class="text-white/90 hover:text-white transition">Kanban (Fases)</a>
+        <a data-app-link href="usuarios.html" class="text-white/90 hover:text-white transition">Usuários</a>
+        <a data-app-link href="lista.html" class="text-white/90 hover:text-white transition">Lista</a>
+	<a href="agenda.html">📅 Agenda</a>
+        <a data-app-link href="importar.html" class="text-white/90 hover:text-white transition">Importar</a>
+      </nav>
+    </div>
+  </div>
+</header>
+<head>
+  <meta charset="utf-8">
+  <title>Dashboard - Visão Operacional</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <style>
+    body {
+      background: #f8fafc;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+      transition: all 0.2s;
+    }
+    .card:hover { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      height: 32px;
+      padding: 0 16px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid;
+      margin-right: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .chip:hover { transform: translateY(-1px); }
+    .chip-blue { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .chip-cyan { background: #ecfeff; border-color: #a5f3fc; color: #0891b2; }
+    .chip-green { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+    .chip-red { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+    .kpi-card {
+      background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+      border-left: 4px solid;
+    }
+    .chart-container {
+      position: relative;
+      height: 380px;
+      padding: 16px;
+    }
+    @media (max-width: 1024px) {
+      .chart-container { height: 320px; }
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 16px;
+    }
+    .table-header {
+      background: #f8fafc;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .table th {
+      font-size: 12px;
+      font-weight: 600;
+      color: #64748b;
+      text-align: left;
+      padding: 12px 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .table td {
+      font-size: 14px;
+      color: #334155;
+      padding: 16px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .table tbody tr:hover {
+      background: #f8fafc;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="bg-white border-b border-gray-200 sticky top-0 z-10">
+    <div class="max-w-[1600px] mx-auto px-6 py-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900">Dashboard - Visão Operacional</h1>
+          <p class="text-sm text-gray-500 mt-1">Acompanhamento em tempo real dos protocolos</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-sm text-gray-600">Última atualização: <strong id="lastUpdate">--:--</strong></span>
+          <button onclick="location.reload()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+            Atualizar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="max-w-[1600px] mx-auto px-6 py-6 space-y-6">
+    <!-- Barra de Filtros -->
+    <div class="card p-5">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-sm font-semibold text-gray-700">Filtros:</span>
+        <!-- IDs adicionados para os chips -->
+        <button class="chip chip-blue" id="chipPeriodo">Período: Ano 2026 </button>
+        <button class="chip chip-cyan" id="chipCelula">Célula: Todas</button>
+        <button class="chip chip-green" id="chipResp">Responsável: Todos</button>
+        <button class="chip chip-red" id="chipClass">Classificação: Todas</button>
+        <div class="ml-auto flex items-center gap-2">
+          <input
+            id="busca"
+            placeholder="Buscar protocolo, empresa..."
+            class="border-2 border-gray-200 px-4 py-2 rounded-lg focus:border-blue-500 focus:outline-none w-72 text-sm"
+          >
+          <button id="btnBuscar" class="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-800 transition">
+            Buscar
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- KPIs -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+      <div class="kpi-card card p-5" style="border-left-color: #3b82f6;">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Total de Protocolos</p>
+        <p id="kpiTotal" class="text-4xl font-bold text-gray-900 mt-2">0</p>
+        <p class="text-xs text-green-600 mt-2">&nbsp;</p>
+      </div>
+      <div class="kpi-card card p-5" style="border-left-color: #ef4444;">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">FP (Fora do Prazo)</p>
+        <div class="flex items-baseline justify-between mt-2">
+          <p id="kpiFPpct" class="text-4xl font-bold text-red-600">0%</p>
+          <span id="kpiFPabs" class="text-sm px-3 py-1 rounded-full bg-red-100 text-red-700 font-semibold">0</span>
+        </div>
+        <p class="text-xs text-red-600 mt-2">&nbsp;</p>
+      </div>
+      <div class="kpi-card card p-5" style="border-left-color: #8b5cf6;">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Lead Time Médio</p>
+        <p id="kpiLead" class="text-4xl font-bold text-gray-900 mt-2">0d</p>
+        <p class="text-xs text-green-600 mt-2">&nbsp;</p>
+      </div>
+      <div class="kpi-card card p-5" style="border-left-color: #0ea5e9;">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Novos (7 dias)</p>
+        <p id="kpiNovos" class="text-4xl font-bold text-blue-600 mt-2">0</p>
+        <p class="text-xs text-blue-600 mt-2">&nbsp;</p>
+      </div>
+      <div class="kpi-card card p-5" style="border-left-color: #10b981;">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Fechados (7 dias)</p>
+        <p id="kpiFechados" class="text-4xl font-bold text-green-600 mt-2">0</p>
+        <p class="text-xs text-green-600 mt-2">&nbsp;</p>
+      </div>
+      <div class="kpi-card card p-5" style="border-left-color: #f59e0b;">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Taxa de Conversão</p>
+        <p id="kpiConversao" class="text-4xl font-bold text-gray-900 mt-2">0%</p>
+        <p class="text-xs text-green-600 mt-2">&nbsp;</p>
+      </div>
+    </div>
+    <!-- Linha 1: Protocolos por Fase + Entradas vs Fechamentos -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="card">
+        <div class="p-5 border-b border-gray-100">
+          <h2 class="section-title">Protocolos por Fase</h2>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartFase"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="p-5 border-b border-gray-100">
+          <h2 class="section-title">Entradas vs Fechado (mensal)</h2>
+          <div class="flex flex-wrap gap-3 text-xs mt-2">
+            <span class="inline-flex items-center gap-1">
+              <span class="w-3 h-3 rounded" style="background:#3b82f6"></span>
+              Criados
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <span class="w-3 h-3 rounded" style="background:#10b981"></span>
+              Fechados
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <span class="w-3 h-0.5" style="background:#22c55e"></span>
+              Meta (30d)
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <span class="w-3 h-0.5" style="background:#f59e0b"></span>
+              Média SLA
+            </span>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartTrend"></canvas>
+        </div>
+      </div>
+    </div>
+    <!-- Linha 2: Protocolos por Célula + Classificação -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="card">
+        <div class="p-5 border-b border-gray-100">
+          <h2 class="section-title">Protocolos por Célula (FP vs DP)</h2>
+          <div class="flex gap-4 text-xs mt-2">
+            <span class="inline-flex items-center gap-1">
+              <span class="w-3 h-3 rounded" style="background:#16a34a"></span>
+              DP
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <span class="w-3 h-3 rounded" style="background:#ef4444"></span>
+              FP
+            </span>
+          </div>
+        </div>
+        <div class="chart-container">
+          <canvas id="chartCelulas"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="p-5 border-b border-gray-100">
+          <h2 class="section-title">Classificação (FP vs DP)</h2>
+        </div>
+        <div class="p-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="flex items-center justify-center">
+              <div class="relative" style="width: 240px; height: 240px;">
+                <canvas id="chartDonut"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <div class="text-3xl font-bold text-gray-900" id="donutPct">0%</div>
+                  <div class="text-sm text-gray-500" id="donutSub">DP</div>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-3">
+              <div class="p-4 rounded-xl border-2 border-amber-200 bg-amber-50">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-semibold text-amber-800">Inativos - Atenção</span>
+                  <span class="text-2xl font-bold text-amber-800" id="inativosAtencao">0</span>
+                </div>
+                <p class="text-xs text-amber-600 mt-1">7-10 dias sem movimentação</p>
+              </div>
+              <div class="p-4 rounded-xl border-2 border-rose-200 bg-rose-50">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-semibold text-rose-800">Inativos - Crítico</span>
+                  <span class="text-2xl font-bold text-rose-800" id="inativosCritico">0</span>
+                </div>
+                <p class="text-xs text-rose-600 mt-1">Mais de 10 dias sem movimentação</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Classificação Mensal -->
+    <div class="card">
+      <div class="p-5 border-b border-gray-100">
+        <h2 class="section-title">Classificação (FP vs DP) - Histórico Mensal</h2>
+      </div>
+      <div class="chart-container">
+        <canvas id="chartClassif"></canvas>
+      </div>
+    </div>
+    <!-- Tabelas -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="card">
+        <div class="p-5 border-b border-gray-100">
+          <h2 class="section-title">Top 10 FP Mais Antigos</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full table">
+            <thead class="table-header">
+              <tr>
+                <th>Protocolo</th>
+                <th>Empresa</th>
+                <th>Fase</th>
+                <th>Dias</th>
+              </tr>
+            </thead>
+            <tbody id="tblTopFP"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="p-5 border-b border-gray-100">
+          <h2 class="section-title">Inativos (Crítico)</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full table">
+            <thead class="table-header">
+              <tr>
+                <th>Protocolo</th>
+                <th>Empresa</th>
+                <th>Último Movimento</th>
+                <th>Fase</th>
+              </tr>
+            </thead>
+            <tbody id="tblInativos"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dependências do seu projeto -->
+  <script src="js/database.js"></script>
+  <script src="js/sla-engine.js"></script>
+  <script src="js/utils.js"></script>
+
+  <script>
+    Chart.register(ChartDataLabels);
+
+    // Timestamp
+    document.getElementById('lastUpdate').textContent =
+      new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+
+    // Estado global / gráficos
+    let dataset = [];
+    let chartInstances = {};
+
+    // Estado dos filtros (chips + busca)
+    const filtros = {
+      periodo: 'Ano 2026', // 7/30/90/Ano 2026/Ano 2025/Todos
+      celula: 'Todas',            // Todas / Planejamento / Credenciamento / Cadastro / Treinamentos / Outras
+      responsavel: 'Todos',       // p.usuario
+      classificacao: 'Todas',     // Todas / FP / DP
+      busca: ''                   // protocolo, CNPJ, empresa
+    };
+
+    // Helpers
+    function toUp(v){ return String(v||'').toUpperCase(); }
+    function statusNorm(p){ return toUp(p?.status).trim(); }
+    function isFechado(p){ return statusNorm(p) === 'FECHADO'; }
+    function isCancelado(p){ return statusNorm(p) === 'CANCELADO'; }
+
+    function extrairCelula(p){
+      const raw = toUp(p?.['Célula Responsavel'] || p?.['Célula'] || p?.Responsavel || '');
+      if (raw.includes('PLANEJAMENTO'))   return 'Planejamento';
+      if (raw.includes('CREDENCIAMENTO')) return 'Credenciamento';
+      if (raw.includes('CADASTRO'))       return 'Cadastro';
+      if (raw.includes('TREINAMENTO') || raw.includes('SUPORTE')) return 'Treinamentos';
+      return 'Outras';
+    }
+
+    function obterFase(p){
+      const st = statusNorm(p);
+      if (st === 'FECHADO')   return 'FECHADO';
+      if (st === 'CANCELADO') return 'CANCELADO';
+      const cel = extrairCelula(p);
+      if (cel === 'Planejamento')   return 'PLANEJAMENTO';
+      if (cel === 'Credenciamento') return 'CREDENCIAMENTO';
+      if (cel === 'Cadastro')       return 'CADASTRO';
+      if (cel === 'Treinamentos')   return 'TREINAMENTOS';
+      return 'NÃO DEFINIDO';
+    }
+
+    function empresaLimpa(p){
+      if (p.razaoSocial) return p.razaoSocial;
+      if (p.nomeFantasia) return p.nomeFantasia;
+      let txt = String(p.empresa || '');
+      const m1 = txt.match(/RazaoSocial:\s*([^]+?)\s+NomeFantasia:/i);
+      if (m1 && m1[1]) return m1[1].trim();
+      const m2 = txt.match(/Empresa:\s*([^]+?)\s+NomeFantasia:/i);
+      if (m2 && m2[1]) return m2[1].trim();
+      return txt || 'N/A';
+    }
+
+    function diasDesde(iso){
+      if (!iso) return Infinity;
+      const ms = Date.now() - new Date(iso).getTime();
+      return Math.max(0, Math.floor(ms / (24*3600*1000)));
+    }
+    function diasSemMov(p){
+      return diasDesde(p?.data_ultima_movimentacao || p?.data_abertura);
+    }
+    function limitePeriodoDias(periodo){
+      if (periodo === 'Últimos 7 dias')  return 7;
+      if (periodo === 'Últimos 30 dias') return 30;
+      if (periodo === 'Últimos 90 dias') return 90;
+      return Infinity;
+    }
+    // Novos helpers para suporte a "Ano 2026"/"Ano 2025"
+    function periodoEhAno(txt){
+      return /^Ano\s+20\d{2}$/i.test(String(txt||'').trim());
+    }
+    function anoDoPeriodo(txt){
+      const m = String(txt||'').match(/(\d{4})/);
+      return m ? parseInt(m[1], 10) : null;
+    }
+
+    // Carregar dados reais e enriquecer
+    function carregarDados() {
+      try {
+        const arr = db.listarProtocolos() || [];
+        dataset = Array.isArray(arr) ? arr.map(p => {
+          try {
+            const sla = typeof SLAEngine?.calcularTodos === 'function' ? SLAEngine.calcularTodos(p) : {};
+            return { ...p, ...sla };
+          } catch { return p; }
+        }) : [];
+      } catch {
+        dataset = [];
+      }
+      wireFiltros();
+      aplicarFiltros();
+    }
+
+    // Filtros (eventos dos chips e busca)
+    function wireFiltros(){
+      const chipPeriodo = document.getElementById('chipPeriodo');
+      const chipCelula  = document.getElementById('chipCelula');
+      const chipResp    = document.getElementById('chipResp');
+      const chipClass   = document.getElementById('chipClass');
+      const inputBusca  = document.getElementById('busca');
+      const btnBuscar   = document.getElementById('btnBuscar');
+
+      chipPeriodo.addEventListener('click', () => {
+        const ops = ['Últimos 7 dias','Últimos 30 dias','Últimos 90 dias','Ano 2026','Ano 2025','Todos'];
+        const i = ops.indexOf(filtros.periodo);
+        filtros.periodo = ops[(i+1)%ops.length];
+        chipPeriodo.textContent = `Período: ${filtros.periodo}`;
+        aplicarFiltros();
+      });
+
+      chipCelula.addEventListener('click', () => {
+        const ops = ['Todas','Planejamento','Credenciamento','Cadastro','Treinamentos','Outras'];
+        const i = ops.indexOf(filtros.celula);
+        filtros.celula = ops[(i+1)%ops.length];
+        chipCelula.textContent = `Célula: ${filtros.celula}`;
+        aplicarFiltros();
+      });
+
+      chipResp.addEventListener('click', () => {
+        const unq = [...new Set(dataset.map(p => (p.usuario||'').trim()).filter(Boolean))];
+        const ops = ['Todos', ...unq];
+        const cur = ops.findIndex(v => chipResp.textContent.endsWith(v));
+        const next = ops[(cur+1)%ops.length] || 'Todos';
+        filtros.responsavel = next;
+        chipResp.textContent = `Responsável: ${filtros.responsavel}`;
+        aplicarFiltros();
+      });
+
+      chipClass.addEventListener('click', () => {
+        const ops = ['Todas','FP','DP'];
+        const i = ops.indexOf(filtros.classificacao);
+        filtros.classificacao = ops[(i+1)%ops.length];
+        chipClass.textContent = `Classificação: ${filtros.classificacao}`;
+        aplicarFiltros();
+      });
+
+      btnBuscar.addEventListener('click', () => {
+        filtros.busca = inputBusca.value || '';
+        aplicarFiltros();
+      });
+      inputBusca.addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') {
+          filtros.busca = inputBusca.value || '';
+          aplicarFiltros();
+        }
+      });
+    }
+
+    // Aplicar filtros ao dataset
+    function aplicarFiltros(){
+      const busca = (filtros.busca || '').toLowerCase().trim();
+
+      let base = dataset.slice();
+
+      // Período: se "Ano NNNN", filtra por ano de data_abertura; senão usa últimos N dias
+      if (periodoEhAno(filtros.periodo)) {
+        const ano = anoDoPeriodo(filtros.periodo);
+        base = base.filter(p => {
+          if (!p.data_abertura) return false;
+          const d = new Date(p.data_abertura);
+          return !isNaN(d) && d.getFullYear() === ano;
+        });
+      } else {
+        const limDias = limitePeriodoDias(filtros.periodo);
+        if (Number.isFinite(limDias)) {
+          base = base.filter(p => diasDesde(p.data_abertura) <= limDias);
+        }
+      }
+
+      // Célula
+      if (filtros.celula !== 'Todas') {
+        base = base.filter(p => extrairCelula(p) === filtros.celula);
+      }
+      // Responsável
+      if (filtros.responsavel !== 'Todos') {
+        base = base.filter(p => (p.usuario || '').trim() === filtros.responsavel);
+      }
+      // Classificação
+      if (filtros.classificacao !== 'Todas') {
+        base = base.filter(p => toUp(p.classificacao) === toUp(filtros.classificacao));
+      }
+      // Busca
+      if (busca) {
+        base = base.filter(p => {
+          const alvo = [
+            `#${p.protocolo||''}`.toLowerCase(),
+            String(p.cnpj||'').toLowerCase(),
+            empresaLimpa(p).toLowerCase()
+          ].join(' ');
+          return alvo.includes(busca);
+        });
+      }
+
+      atualizarKPIs(base);
+      atualizarGraficos(base);
+      atualizarTabelas(base);
+    }
+
+    // KPIs
+    function atualizarKPIs(rows){
+      const total = rows.length;
+      const fp = rows.filter(p => toUp(p.classificacao)==='FP').length;
+      const fpPct = total ? Math.round(fp*100/total) : 0;
+      const leadMedio = total
+        ? Math.round((rows.reduce((s,p)=> s + (Number(p.sla_real_dias)||0),0)/total)*10)/10
+        : 0;
+
+      const seteDias = Date.now() - 7*24*3600*1000;
+      const novos7 = rows.filter(p => p.data_abertura && new Date(p.data_abertura).getTime() >= seteDias).length;
+      const fech7 = rows.filter(p => toUp(p.status)==='FECHADO' && p.data_fechamento && new Date(p.data_fechamento).getTime() >= seteDias).length;
+      const conv = novos7 ? Math.round((fech7/novos7)*100) : 0;
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiFPpct').textContent = fpPct + '%';
+      document.getElementById('kpiFPabs').textContent = fp;
+      document.getElementById('kpiLead').textContent = leadMedio + 'd';
+      document.getElementById('kpiNovos').textContent = novos7;
+      document.getElementById('kpiFechados').textContent = fech7;
+      document.getElementById('kpiConversao').textContent = conv + '%';
+    }
+
+    // Utilitário de gráficos
+    function destroyIf(id){ if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; } }
+
+    // Gráficos
+    function atualizarGraficos(rows){
+      // 1) Protocolos por Fase
+      const fases = ['NÃO DEFINIDO','PLANEJAMENTO','CREDENCIAMENTO','CADASTRO','TREINAMENTOS',];
+      const faseColors = ['#9ca3af','#1e40af','#f97316','#eab308','#a855f7',];
+      const faseCount = Object.fromEntries(fases.map(f=>[f,0]));
+      rows.forEach(p => { const f = obterFase(p); if (faseCount[f]!==undefined) faseCount[f]++; });
+      destroyIf('chartFase');
+      chartInstances.chartFase = new Chart(document.getElementById('chartFase'), {
+        type: 'bar',
+        data: {
+          labels: fases,
+          datasets: [{ data: fases.map(f => faseCount[f]), backgroundColor: faseColors, borderRadius: 8, maxBarThickness: 50 }]
+        },
+        options: {
+          responsive:true, maintainAspectRatio:false,
+          plugins: {
+            legend:{ display:false },
+            tooltip:{ backgroundColor:'#1e293b', padding:12, borderColor:'#334155', borderWidth:1 },
+            datalabels:{ anchor:'end', align:'end', color:'#0f172a', font:{ size:11, weight:'700' }, formatter:v => v }
+          },
+          scales: {
+            x: { grid:{ display:false }, ticks:{ color:'#64748b', font:{ size:11 } } },
+            y: { grid:{ color:'#f1f5f9' },   ticks:{ color:'#64748b', font:{ size:11 } } }
+          }
+        }
+      });
+
+      // 2) Entradas vs Fechamentos (mensal)
+      const meses = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+      const entradas = new Array(12).fill(0);
+      const fechados = new Array(12).fill(0);
+      const mediaSLA = new Array(12).fill(0);
+      const qtdFech = new Array(12).fill(0);
+      rows.forEach(p => {
+        if (p.data_abertura) entradas[new Date(p.data_abertura).getMonth()]++;
+        if (toUp(p.status)==='FECHADO' && p.data_fechamento) {
+          const m = new Date(p.data_fechamento).getMonth();
+          fechados[m]++;
+          if (Number(p.sla_real_dias)) { mediaSLA[m] += Number(p.sla_real_dias); qtdFech[m]++; }
+        }
+      });
+      for (let i=0;i<12;i++) if (qtdFech[i]>0) mediaSLA[i] = Math.round(mediaSLA[i]/qtdFech[i]);
+      const meta30 = meses.map(()=>30);
+      destroyIf('chartTrend');
+      chartInstances.chartTrend = new Chart(document.getElementById('chartTrend'), {
+        type: 'bar',
+        data: {
+          labels: meses,
+          datasets: [
+            { label:'Entradas', data: entradas, backgroundColor:'#3b82f6', borderRadius:6, maxBarThickness:32, yAxisID:'y' },
+            { label:'Fechados', data: fechados, backgroundColor:'#10b981', borderRadius:6, maxBarThickness:32, yAxisID:'y' },
+            { type:'line', label:'Meta (30d)', data: meta30, borderColor:'#22c55e', borderWidth:2, pointRadius:0, borderDash:[6,6], yAxisID:'y2', fill:false },
+            { type:'line', label:'Média SLA', data: mediaSLA, borderColor:'#f59e0b', borderWidth:2, pointRadius:4, pointBackgroundColor:'#f59e0b', yAxisID:'y2', fill:false }
+          ]
+        },
+        options: {
+          responsive:true, maintainAspectRatio:false,
+          plugins: {
+  legend:{ display:false },
+  tooltip:{ backgroundColor:'#1e293b', padding:12, borderColor:'#334155', borderWidth:1 },
+  datalabels:{
+    color: ctx => ctx.dataset.type === 'line' ? '#0f172a' : '#1e293b',
+    font:{ size:10, weight:'700' },
+    formatter:(v,ctx)=> ctx.dataset.type === 'line' ? `${v}d` : v,
+    anchor:'end', align:'end'
+  }
+},
+          scales: {
+            x: { grid:{ display:false }, ticks:{ color:'#64748b', font:{ size:11 } } },
+            y: { position:'left', grid:{ color:'#f1f5f9' }, ticks:{ color:'#64748b' } },
+            y2:{ position:'right', grid:{ drawOnChartArea:false }, ticks:{ color:'#64748b', callback:v=>v+'d' } }
+          }
+        }
+      });
+
+      // 3) Protocolos por Célula (exclui FECHADO/CANCELADO)
+      const celLabels = ['Planejamento','Credenciamento','Cadastro','Treinamentos','Outras'];
+      const celDP = [0,0,0,0,0];
+      const celFP = [0,0,0,0,0];
+      rows.forEach(p => {
+        const st = toUp(p.status);
+        if (st==='FECHADO' || st==='CANCELADO') return;
+        const idx = celLabels.indexOf(extrairCelula(p));
+        const i = idx >= 0 ? idx : 4;
+        if (toUp(p.classificacao)==='FP') celFP[i]++; else celDP[i]++;
+      });
+      destroyIf('chartCelulas');
+      chartInstances.chartCelulas = new Chart(document.getElementById('chartCelulas'), {
+        type: 'bar',
+        data: {
+          labels: celLabels,
+          datasets: [
+            { label:'DP', data: celDP, backgroundColor:'#16a34a', borderRadius:6, stack:'s' },
+            { label:'FP', data: celFP, backgroundColor:'#ef4444', borderRadius:6, stack:'s' }
+          ]
+        },
+        options: {
+          responsive:true, maintainAspectRatio:false, indexAxis:'y',
+plugins: {
+  legend:{ labels:{ font:{ size:12, weight:'600' }, color:'#64748b' } },
+  tooltip:{ backgroundColor:'#1e293b', padding:12, borderColor:'#334155', borderWidth:1 },
+  datalabels:{
+    // Mostrar rótulo para DP e FP somente quando valor > 0
+    display: (ctx) => (ctx.dataset?.data?.[ctx.dataIndex] ?? 0) > 0,
+    formatter: (value) => value,
+    // Cores: DP em branco, FP em cinza-escuro
+    color: (ctx) => ctx.dataset?.label === 'DP' ? '#ffffff' : '#111827',
+    // Alinhamento vertical: extremidade inferior da barra horizontal
+    anchor: 'center',
+    align: 'bottom',
+    offset: 2,
+    clamp: true,
+    font:{ size:11, weight:'700' }
+  }
+},
+          scales: {
+            x: { stacked:true, grid:{ color:'#f1f5f9' }, ticks:{ color:'#64748b' } },
+            y: { stacked:true, grid:{ display:false },   ticks:{ color:'#64748b' } }
+          }
+        }
+      });
+
+      // 4) Donut (FP vs DP)
+      const totalFP = rows.filter(p => toUp(p.classificacao)==='FP').length;
+      const totalDP = rows.filter(p => toUp(p.classificacao)==='DP').length;
+      const total = totalFP + totalDP || 1;
+      const pctDP = Math.round((totalDP/total)*100);
+      const pctFP = 100 - pctDP;
+      destroyIf('chartDonut');
+      chartInstances.chartDonut = new Chart(document.getElementById('chartDonut'), {
+        type: 'doughnut',
+        data: { labels:['DP','FP'], datasets:[{ data:[pctDP,pctFP], backgroundColor:['#16a34a','#ef4444'], borderWidth:0 }] },
+        options: { responsive:true, maintainAspectRatio:false, cutout:'75%', plugins:{ legend:{ display:false }, datalabels:{ display:false } } }
+      });
+      document.getElementById('donutPct').textContent = `${pctDP}%`;
+      document.getElementById('donutSub').textContent = 'DP';
+
+      // 5) Classificação mensal (por mês de abertura)
+      const classDP = new Array(12).fill(0);
+      const classFP = new Array(12).fill(0);
+      rows.forEach(p => {
+        if (!p.data_abertura) return;
+        const m = new Date(p.data_abertura).getMonth();
+        if (toUp(p.classificacao)==='FP') classFP[m]++; else if (toUp(p.classificacao)==='DP') classDP[m]++;
+      });
+      const pctDPmensal = classDP.map((v,i)=> {
+        const t = v + classFP[i];
+        return t ? Math.round((v/t)*100) : 0;
+      });
+      destroyIf('chartClassif');
+      chartInstances.chartClassif = new Chart(document.getElementById('chartClassif'), {
+        type:'bar',
+        data: {
+          labels: meses,
+          datasets: [
+            { label:'DP', data: classDP, backgroundColor:'#16a34a', borderRadius:6, stack:'cls', maxBarThickness:32 },
+            { label:'FP', data: classFP, backgroundColor:'#ef4444', borderRadius:6, stack:'cls', maxBarThickness:32 }
+          ]
+        },
+        options: {
+          responsive:true, maintainAspectRatio:false,
+          plugins: {
+            legend:{ labels:{ font:{ size:12, weight:'600' }, color:'#64748b' } },
+            tooltip:{ backgroundColor:'#1e293b', padding:12, borderColor:'#334155', borderWidth:1 },
+            datalabels:{
+              color:'#0f172a', font:{ size:11, weight:'700' }, anchor:'end', align:'end',
+              formatter:(v,ctx)=> ctx.datasetIndex===1 ? `${pctDPmensal[ctx.dataIndex]}% DP` : ''
+            }
+          },
+          scales: {
+            x: { grid:{ display:false }, ticks:{ color:'#64748b', font:{ size:11 } } },
+            y: { grid:{ color:'#f1f5f9' },   ticks:{ color:'#64748b' } }
+          }
+        }
+      });
+    }
+
+    // Tabelas
+    function atualizarTabelas(rows){
+      // Top 10 FP mais antigos (exclui FECHADO/CANCELADO)
+      const top = rows
+        .filter(p => toUp(p.classificacao)==='FP' && !['FECHADO','CANCELADO'].includes(toUp(p.status)))
+        .sort((a,b) => (Number(b.sla_real_dias)||0) - (Number(a.sla_real_dias)||0))
+        .slice(0,10);
+
+      document.getElementById('tblTopFP').innerHTML = (top.length
+        ? top.map(p => `
+          <tr>
+            <td class="font-semibold text-blue-600">#${p.protocolo}</td>
+            <td>${empresaLimpa(p)}</td>
+            <td><span class="px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">${obterFase(p)}</span></td>
+            <td class="font-bold text-red-600">${Math.round(Number(p.sla_real_dias)||0)}d</td>
+          </tr>`).join('')
+        : '<tr><td colspan="4" class="text-center text-gray-500">Sem resultados</td></tr>');
+
+      // Inativos críticos (>10 dias sem movimentação) (exclui FECHADO/CANCELADO)
+      const hoje = Date.now();
+      const inativos = rows
+        .filter(p => !['FECHADO','CANCELADO'].includes(toUp(p.status)))
+        .map(p => {
+          const ult = p.data_ultima_movimentacao || p.data_abertura;
+          const dias = ult ? Math.floor((hoje - new Date(ult).getTime()) / (24*3600*1000)) : 0;
+          return { p, dias };
+        })
+        .filter(x => x.dias > 10)
+        .sort((a,b) => b.dias - a.dias)
+        .slice(0,10);
+
+      document.getElementById('tblInativos').innerHTML = (inativos.length
+        ? inativos.map(x => `
+          <tr>
+            <td class="font-semibold text-blue-600">#${x.p.protocolo}</td>
+            <td>${empresaLimpa(x.p)}</td>
+            <td><span class="px-2 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">${x.dias} dias</span></td>
+            <td><span class="px-2 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700">${obterFase(x.p)}</span></td>
+          </tr>`).join('')
+        : '<tr><td colspan="4" class="text-center text-gray-500">Sem resultados</td></tr>');
+
+      // Contadores dos cards Inativos
+      const atencao = rows.filter(p => {
+        if (['FECHADO','CANCELADO'].includes(toUp(p.status))) return false;
+        const dias = diasSemMov(p);
+        return dias >= 7 && dias <= 10;
+      }).length;
+      document.getElementById('inativosAtencao').textContent = atencao;
+      document.getElementById('inativosCritico').textContent = inativos.length;
+    }
+
+    // Criação genérica de gráfico (com destroy)
+    function makeChart(id, type, data, options = {}) {
+      const ctx = document.getElementById(id);
+      if (!ctx) return;
+      if (chartInstances[id]) chartInstances[id].destroy();
+      const defaultOptions = {responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true }, datalabels: { display: true }}};
+      chartInstances[id] = new Chart(ctx, { type, data, options: { ...defaultOptions, ...options } });
+    }
+
+    // Bootstrap
+    window.addEventListener('DOMContentLoaded', carregarDados);
+  </script>
+<script>
+  // Destaca o link da página atual no nav superior
+  (function() {
+    const path = (location.pathname || '').toLowerCase();
+    document.querySelectorAll('header [data-app-link]').forEach(a => {
+      const href = (a.getAttribute('href') || '').toLowerCase();
+      if (path.endsWith(href) || (href.endsWith('index.html') && (path.endsWith('/') || path.endsWith('/index.html')))) {
+        a.classList.add('font-semibold', 'underline', 'text-white');
+      }
+    });
+  })();
+</script>
+</body>
+</html>
